@@ -29,12 +29,35 @@ const fn is_tchar(c: u8) -> bool {
     ) || c.is_ascii_alphanumeric()
 }
 
+const INNER_TOKEN: u8 = 1 << 0;
+const INNER_KEY: u8 = 1 << 1;
+
+const CHAR_FLAGS: [u8; 256] = {
+    let mut table = [0; 256];
+    let mut c = 0u8;
+    loop {
+        let mut flags = 0;
+        if is_tchar(c) || c == b':' || c == b'/' {
+            flags |= INNER_TOKEN;
+        }
+        if c.is_ascii_lowercase() || c.is_ascii_digit() || matches!(c, b'_' | b'-' | b'.' | b'*') {
+            flags |= INNER_KEY;
+        }
+        table[c as usize] = flags;
+        if c == u8::MAX {
+            break;
+        }
+        c += 1;
+    }
+    table
+};
+
 pub(crate) const fn is_allowed_start_token_char(c: u8) -> bool {
     c.is_ascii_alphabetic() || c == b'*'
 }
 
 pub(crate) const fn is_allowed_inner_token_char(c: u8) -> bool {
-    is_tchar(c) || c == b':' || c == b'/'
+    CHAR_FLAGS[c as usize] & INNER_TOKEN != 0
 }
 
 pub(crate) const fn is_allowed_start_key_char(c: u8) -> bool {
@@ -42,7 +65,7 @@ pub(crate) const fn is_allowed_start_key_char(c: u8) -> bool {
 }
 
 pub(crate) const fn is_allowed_inner_key_char(c: u8) -> bool {
-    c.is_ascii_lowercase() || c.is_ascii_digit() || matches!(c, b'_' | b'-' | b'*' | b'.')
+    CHAR_FLAGS[c as usize] & INNER_KEY != 0
 }
 
 pub(crate) const fn is_allowed_string_char(c: u8) -> bool {
