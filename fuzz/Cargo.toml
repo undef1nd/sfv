@@ -23,22 +23,8 @@ doc = false
 bench = false
 
 [[bin]]
-name = "roundtrip_item"
-path = "fuzz_targets/roundtrip_item.rs"
-test = false
-doc = false
-bench = false
-
-[[bin]]
-name = "roundtrip_list"
-path = "fuzz_targets/roundtrip_list.rs"
-test = false
-doc = false
-bench = false
-
-[[bin]]
-name = "roundtrip_dictionary"
-path = "fuzz_targets/roundtrip_dictionary.rs"
+name = "roundtrip"
+path = "fuzz_targets/roundtrip.rs"
 test = false
 doc = false
 bench = false
