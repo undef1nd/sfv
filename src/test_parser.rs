@@ -1,7 +1,7 @@
 use std::convert::Infallible;
 
 #[cfg(feature = "parsed-types")]
-use crate::{BareItem, Date, Item, Version};
+use crate::{BareItem, Date, Dictionary, Item, List, Version};
 use crate::{
     BareItemFromInput, Error, KeyRef, Parser, error, key_ref,
     visitor::{
@@ -243,6 +243,37 @@ fn parse_display_string() -> Result<(), Error> {
             Item::from(BareItem::DisplayString(expected.to_owned())),
         );
     }
+
+    Ok(())
+}
+
+#[test]
+#[cfg(feature = "parsed-types")]
+fn parsed_eq_and_hash_respect_key_order() -> Result<(), Error> {
+    fn check<T: crate::FieldType + Eq + std::hash::Hash + std::fmt::Debug>(
+        a: &str,
+        reordered: &str,
+        overwritten: &str,
+    ) -> Result<(), Error> {
+        use std::hash::BuildHasher as _;
+
+        let hasher = std::collections::hash_map::RandomState::new();
+
+        let a: T = Parser::new(a).parse()?;
+        let reordered: T = Parser::new(reordered).parse()?;
+        let overwritten: T = Parser::new(overwritten).parse()?;
+
+        assert_ne!(a, reordered);
+        assert_eq!(a, overwritten);
+        // Only assert equal hashes for equal values (not unequal hashes for
+        // unequal values) to avoid theoretical hash-collision flakiness.
+        assert_eq!(hasher.hash_one(&a), hasher.hash_one(&overwritten));
+        Ok(())
+    }
+
+    check::<Dictionary>("a=1, b=2", "b=2, a=1", "a=9, b=2, a=1")?;
+    check::<Item>("1;a=1;b=2", "1;b=2;a=1", "1;a=9;b=2;a=1")?;
+    check::<List>("(1);a=1;b=2", "(1);b=2;a=1", "(1);a=9;b=2;a=1")?;
 
     Ok(())
 }
