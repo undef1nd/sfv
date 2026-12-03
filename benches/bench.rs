@@ -106,6 +106,7 @@ criterion_group!(
     serializing_item,
     serializing_list,
     serializing_dict,
+    serializing_byte_sequence,
 );
 
 fn serialize_item_ref<W: BorrowMut<String>>(ser: ItemSerializer<W>) -> W {
@@ -222,5 +223,44 @@ fn serializing_dict(c: &mut Criterion) {
             black_box(serialize_dict_ref(DictSerializer::with_buffer(&mut buf)).unwrap());
         });
     });
+    group.finish();
+}
+
+fn serializing_byte_sequence(c: &mut Criterion) {
+    let mut group = c.benchmark_group("serializing_byte_sequence");
+
+    let small = b"somever longstringvaluerepresentedasbytes";
+    let large = vec![0xab_u8; 2048];
+
+    for (kind, input) in [("small", small.as_slice()), ("large", large.as_slice())] {
+        let parsed = Item::from(input.to_vec());
+        assert_eq!(
+            parsed.serialize(),
+            ItemSerializer::new().bare_item(input).finish(),
+        );
+
+        group.bench_function(BenchmarkId::new("parsed", kind), |b| {
+            b.iter(|| parsed.serialize());
+        });
+        group.bench_with_input(BenchmarkId::new("ref", kind), input, |b, input| {
+            b.iter(|| ItemSerializer::new().bare_item(input).finish());
+        });
+        group.bench_with_input(
+            BenchmarkId::new("ref_with_buffer", kind),
+            input,
+            |b, input| {
+                let mut buf = String::new();
+                b.iter(|| {
+                    buf.clear();
+                    black_box(
+                        ItemSerializer::with_buffer(&mut buf)
+                            .bare_item(input)
+                            .finish(),
+                    );
+                });
+            },
+        );
+    }
+
     group.finish();
 }
