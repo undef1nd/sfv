@@ -568,7 +568,7 @@ impl<'a> From<&'a StringRef> for RefBareItem<'a> {
 /// which version it uses. See [the guidance from RFC 9651][RFC 9651] for details.
 ///
 /// [RFC 9651]: <https://httpwg.org/specs/rfc9651.html#using-new-structured-types-in-extensions>
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 #[cfg_attr(feature = "arbitrary", derive(arbitrary::Arbitrary))]
 pub enum Version {
     /// [RFC 8941], which does not support dates or display strings.
