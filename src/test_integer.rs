@@ -1,4 +1,4 @@
-use crate::{Error, Integer};
+use crate::{Date, Error, Integer, error};
 
 #[test]
 #[should_panic = "out of range"]
@@ -64,6 +64,33 @@ fn test_conversions() -> Result<(), Error> {
 
     assert_eq!(i64::from(Integer::MIN), -999_999_999_999_999);
     assert_eq!(i64::from(Integer::MAX), 999_999_999_999_999);
+    assert_eq!(const { Integer::MIN.as_i64() }, -999_999_999_999_999);
+    assert_eq!(const { Integer::MAX.as_i64() }, 999_999_999_999_999);
+    assert_eq!(const { Integer::ZERO.as_i64() }, 0);
+    assert_eq!(
+        const { Integer::from_i64(-999_999_999_999_999) },
+        Ok(Integer::MIN),
+    );
+    assert_eq!(
+        const { Integer::from_i64(999_999_999_999_999) },
+        Ok(Integer::MAX),
+    );
+    assert_eq!(
+        const { Integer::from_i64(-1_000_000_000_000_000) },
+        Err(error::Repr::OutOfRange.into()),
+    );
+    assert_eq!(
+        const { Integer::from_i64(1_000_000_000_000_000) },
+        Err(error::Repr::OutOfRange.into()),
+    );
+    assert_eq!(
+        const {
+            Date::from_unix_seconds(Integer::constant(42))
+                .unix_seconds()
+                .as_i64()
+        },
+        42,
+    );
     assert_eq!(i128::from(Integer::MIN), -999_999_999_999_999);
     assert_eq!(i128::from(Integer::MAX), 999_999_999_999_999);
 

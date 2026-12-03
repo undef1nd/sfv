@@ -35,6 +35,15 @@ fn test_conversions() {
     );
 
     assert_eq!(TokenRef::from_bytes(b"abc:de").unwrap().as_str(), "abc:de");
+    assert_eq!(const { TokenRef::constant("abc:de").as_str() }, "abc:de");
+    assert_eq!(
+        const { TokenRef::from_str("abc:de") }.unwrap().as_str(),
+        "abc:de",
+    );
+    assert_eq!(
+        const { TokenRef::from_bytes(b"abc:de") }.unwrap().as_str(),
+        "abc:de",
+    );
     assert_eq!(
         TokenRef::from_bytes(b"abc\xff"),
         Err(StringError::InvalidCharacter(3).into()),

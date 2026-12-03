@@ -32,7 +32,7 @@ impl Decimal {
     /// assert_eq!(i64::from(decimal.as_integer_scaled_1000()), 1234);
     /// ```
     #[must_use]
-    pub fn as_integer_scaled_1000(self) -> Integer {
+    pub const fn as_integer_scaled_1000(self) -> Integer {
         self.0
     }
 

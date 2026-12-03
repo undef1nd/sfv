@@ -30,6 +30,15 @@ fn test_conversions() {
     );
 
     assert_eq!(StringRef::from_bytes(b"hello").unwrap().as_str(), "hello");
+    assert_eq!(const { StringRef::constant("hello").as_str() }, "hello");
+    assert_eq!(
+        const { StringRef::from_str("hello") }.unwrap().as_str(),
+        "hello",
+    );
+    assert_eq!(
+        const { StringRef::from_bytes(b"hello") }.unwrap().as_str(),
+        "hello",
+    );
     assert_eq!(
         StringRef::from_bytes(b"hi\xff"),
         Err(StringError::InvalidCharacter(2).into()),

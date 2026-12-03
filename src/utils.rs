@@ -184,18 +184,22 @@ macro_rules! impl_string_types {
             /// # Errors
             /// The error result reports the reason for any failed validation.
             #[allow(clippy::should_implement_trait)]
-            pub fn from_str(v: &str) -> Result<&Self, $crate::Error> {
-                Self::validate(v.as_bytes())?;
-                Ok(Self::cast(v))
+            pub const fn from_str(v: &str) -> Result<&Self, $crate::Error> {
+                match Self::validate(v.as_bytes()) {
+                    Ok(()) => Ok(Self::cast(v)),
+                    Err(err) => Err($crate::Error::from_repr($crate::error::Repr::String(err))),
+                }
             }
 
             #[doc = concat!("Creates a `&", stringify!($Ref), "` from a `&[u8]`.")]
             ///
             /// # Errors
             /// The error result reports the reason for any failed validation.
-            pub fn from_bytes(v: &[u8]) -> Result<&Self, $crate::Error> {
-                Self::validate(v)?;
-                Ok(Self::cast_validated_bytes(v))
+            pub const fn from_bytes(v: &[u8]) -> Result<&Self, $crate::Error> {
+                match Self::validate(v) {
+                    Ok(()) => Ok(Self::cast_validated_bytes(v)),
+                    Err(err) => Err($crate::Error::from_repr($crate::error::Repr::String(err))),
+                }
             }
 
             // Like `from_str`, but assumes that the contents of the string have already
@@ -225,7 +229,7 @@ macro_rules! impl_string_types {
 
             #[doc = concat!("Returns the ", $desc, " as a `&str`.")]
             #[must_use]
-            pub fn as_str(&self) -> &str {
+            pub const fn as_str(&self) -> &str {
                 &self.0
             }
         }

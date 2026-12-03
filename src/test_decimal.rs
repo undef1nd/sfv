@@ -28,6 +28,14 @@ fn test_display() {
     assert_eq!("0.0", Decimal::ZERO.to_string());
     assert_eq!("-999999999999.999", Decimal::MIN.to_string());
     assert_eq!("999999999999.999", Decimal::MAX.to_string());
+    assert_eq!(
+        const { Decimal::MIN.as_integer_scaled_1000() },
+        Integer::MIN
+    );
+    assert_eq!(
+        const { Decimal::MAX.as_integer_scaled_1000() },
+        Integer::MAX
+    );
 }
 
 #[test]

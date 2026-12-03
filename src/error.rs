@@ -160,7 +160,7 @@ pub struct Error {
 
 impl From<Repr> for Error {
     fn from(repr: Repr) -> Self {
-        Self { repr }
+        Self::from_repr(repr)
     }
 }
 
@@ -173,10 +173,14 @@ impl fmt::Display for Error {
 impl std::error::Error for Error {}
 
 impl Error {
+    pub(crate) const fn from_repr(repr: Repr) -> Self {
+        Self { repr }
+    }
+
     /// Returns the zero-based index in the input at which the error occurred,
     /// if any.
     #[must_use]
-    pub fn index(&self) -> Option<usize> {
+    pub const fn index(&self) -> Option<usize> {
         self.repr.parts().1
     }
 }

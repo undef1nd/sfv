@@ -35,6 +35,21 @@ fn test_conversions() {
     );
 
     assert_eq!(KeyRef::from_bytes(b"a-1").unwrap().as_str(), "a-1");
+    assert_eq!(const { KeyRef::constant("a-1").as_str() }, "a-1");
+    assert_eq!(const { KeyRef::from_str("a-1") }.unwrap().as_str(), "a-1");
+    assert_eq!(
+        const {
+            match KeyRef::from_str("aND") {
+                Ok(_) => None,
+                Err(err) => err.index(),
+            }
+        },
+        Some(1),
+    );
+    assert_eq!(
+        const { KeyRef::from_bytes(b"a-1") }.unwrap().as_str(),
+        "a-1",
+    );
     assert_eq!(
         KeyRef::from_bytes(b"ab\xff"),
         Err(StringError::InvalidCharacter(2).into()),

@@ -29,22 +29,39 @@ impl Integer {
     /// Equivalent to `Integer::constant(0)`.
     pub const ZERO: Self = Self(0);
 
+    /// Creates an `Integer` from an `i64`.
+    ///
+    /// # Errors
+    /// Returns an error if the given value is out of range.
+    pub const fn from_i64(v: i64) -> Result<Self, Error> {
+        if v >= Self::MIN.0 && v <= Self::MAX.0 {
+            Ok(Self(v))
+        } else {
+            Err(Error::from_repr(error::Repr::OutOfRange))
+        }
+    }
+
     /// Creates an `Integer`.
     ///
     /// This method is intended to be called from `const` contexts in which the
-    /// value is known to be valid. Use [`TryFrom::try_from`] for non-panicking
-    /// conversions.
+    /// value is known to be valid. Use [`Integer::from_i64`] or
+    /// [`TryFrom::try_from`] for non-panicking conversions.
     ///
     /// # Panics
     ///
     /// Panics if the given value is out of range.
     #[must_use]
     pub const fn constant(v: i64) -> Self {
-        if v >= Self::MIN.0 && v <= Self::MAX.0 {
-            Self(v)
-        } else {
-            panic!("out of range for Integer")
+        match Self::from_i64(v) {
+            Ok(v) => v,
+            Err(_) => panic!("out of range for Integer"),
         }
+    }
+
+    /// Returns the integer as an `i64`.
+    #[must_use]
+    pub const fn as_i64(self) -> i64 {
+        self.0
     }
 
     // Like `TryFrom`, but assumes that the range has already been validated.
@@ -93,8 +110,8 @@ macro_rules! impl_conversion {
 
             fn try_from(v: $t) -> Result<Integer, Error> {
                 match i64::try_from(v) {
-                    Ok(v) if RANGE_I64.contains(&v) => Ok(Integer(v)),
-                    _ => Err(error::Repr::OutOfRange.into()),
+                    Ok(v) => Integer::from_i64(v),
+                    Err(_) => Err(error::Repr::OutOfRange.into()),
                 }
             }
         }
