@@ -144,12 +144,11 @@ impl fmt::Display for Repr {
 
 /// An error that can occur in this crate.
 ///
-/// The most common type of error is invalid input during parsing, but others
-/// exist as well:
-///
-/// - Conversion to or from bare-item types such as [`Integer`][crate::Integer]
-/// - Attempting to serialize an empty [list][crate::ListSerializer::finish] or
-///   [dictionary][crate::DictSerializer::finish]
+/// The most common cause is invalid input during parsing, though errors can
+/// also occur when converting to or from types such as
+/// [`Integer`][crate::Integer], [`Decimal`][crate::Decimal],
+/// [`KeyRef`][crate::KeyRef], [`StringRef`][crate::StringRef], or
+/// [`TokenRef`][crate::TokenRef].
 ///
 /// By default, the `std::fmt::Display` implementation for this type includes
 /// the index at which the error occurred, if any. To omit this, use the
