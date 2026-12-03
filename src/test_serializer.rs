@@ -265,7 +265,6 @@ fn serialize_bool() {
 }
 
 #[test]
-#[cfg(feature = "parsed-types")]
 fn serialize_params_bool() {
     let mut buf = String::new();
     serializer::serialize_parameter(key_ref("*b"), true, &mut buf);
@@ -277,7 +276,6 @@ fn serialize_params_bool() {
 }
 
 #[test]
-#[cfg(feature = "parsed-types")]
 fn serialize_params_string() {
     let mut buf = String::new();
 
@@ -286,7 +284,6 @@ fn serialize_params_string() {
 }
 
 #[test]
-#[cfg(feature = "parsed-types")]
 fn serialize_params_numbers() {
     let mut buf = String::new();
 
