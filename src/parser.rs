@@ -64,7 +64,7 @@ impl<'de> Parser<'de> {
                 // Note: It is up to the visitor to properly handle duplicate keys.
                 let entry_visitor = visitor.entry(parser.parse_key()?)?;
 
-                if let Some(b'=') = parser.peek() {
+                if parser.peek() == Some(b'=') {
                     parser.next();
                     parser.parse_list_entry(entry_visitor)
                 } else {
@@ -174,7 +174,7 @@ impl<'de> Parser<'de> {
         // https://httpwg.org/specs/rfc9651.html#parse-item-or-list
         // ListEntry represents a tuple (item_or_inner_list, parameters)
 
-        if let Some(b'(') = self.peek() {
+        if self.peek() == Some(b'(') {
             self.parse_inner_list(visitor.inner_list()?)
         } else {
             self.parse_item(visitor.item()?)?;
@@ -188,7 +188,7 @@ impl<'de> Parser<'de> {
     ) -> Result<(), error::Repr> {
         // https://httpwg.org/specs/rfc9651.html#parse-innerlist
 
-        if Some(b'(') != self.peek() {
+        if self.peek() != Some(b'(') {
             return Err(error::Repr::ExpectedStartOfInnerList(self.index));
         }
 
@@ -197,7 +197,7 @@ impl<'de> Parser<'de> {
         while self.peek().is_some() {
             self.consume_sp_chars();
 
-            if Some(b')') == self.peek() {
+            if self.peek() == Some(b')') {
                 self.next();
                 let param_visitor = visitor.finish()?;
                 self.parse_parameters(param_visitor)?;
@@ -383,7 +383,7 @@ impl<'de> Parser<'de> {
             i64::from(c - b'0')
         }
 
-        let sign = if let Some(b'-') = self.peek() {
+        let sign = if self.peek() == Some(b'-') {
             self.next();
             -1
         } else {
@@ -563,13 +563,13 @@ impl<'de> Parser<'de> {
     {
         // https://httpwg.org/specs/rfc9651.html#parse-param
 
-        while let Some(b';') = self.peek() {
+        while self.peek() == Some(b';') {
             self.next();
             self.consume_sp_chars();
 
             // Note: It is up to the visitor to properly handle duplicate keys.
             let param_visitor = visitor.parameter(self.parse_key()?)?;
-            param_visitor.bare_item(if let Some(b'=') = self.peek() {
+            param_visitor.bare_item(if self.peek() == Some(b'=') {
                 self.next();
                 self.parse_bare_item()?
             } else {
@@ -599,7 +599,7 @@ impl<'de> Parser<'de> {
     }
 
     fn consume_sp_chars(&mut self) {
-        while let Some(b' ') = self.peek() {
+        while self.peek() == Some(b' ') {
             self.next();
         }
     }
