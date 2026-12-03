@@ -26,6 +26,17 @@ pub struct Parser<'de> {
 
 impl<'de> Parser<'de> {
     /// Creates a parser from the given input with [`Version::Rfc9651`].
+    ///
+    /// Note: When an HTTP field is split across multiple field lines, callers
+    /// should combine the line values with `", "` per [RFC 9110 Section 5.3]
+    /// before passing them to this method, rather than parsing each line
+    /// independently. Parsing lines independently can mishandle empty lines
+    /// between members, tabs adjacent to line boundaries, duplicate keys across
+    /// lines, and multiple lines for an `Item` field (see
+    /// [RFC 9651 Section 4.2]).
+    ///
+    /// [RFC 9110 Section 5.3]: <https://httpwg.org/specs/rfc9110.html#fields.order>
+    /// [RFC 9651 Section 4.2]: <https://httpwg.org/specs/rfc9651.html#text-parse>
     pub fn new(input: &'de (impl ?Sized + AsRef<[u8]>)) -> Self {
         Self {
             input: input.as_ref(),
