@@ -206,9 +206,7 @@ impl<W: BorrowMut<String>> ListSerializer<W> {
         let buffer = self.buffer.borrow_mut();
         maybe_write_separator(buffer, &mut self.first);
         buffer.push('(');
-        InnerListSerializer {
-            buffer: Some(buffer),
-        }
+        InnerListSerializer::new(buffer)
     }
 
     /// Serializes the given members of the list.
@@ -341,9 +339,7 @@ impl<W: BorrowMut<String>> DictSerializer<W> {
         maybe_write_separator(buffer, &mut self.first);
         serializer::serialize_key(name, buffer);
         buffer.push_str("=(");
-        InnerListSerializer {
-            buffer: Some(buffer),
-        }
+        InnerListSerializer::new(buffer)
     }
 
     /// Serializes the given members of the dictionary.
@@ -401,6 +397,13 @@ impl Drop for InnerListSerializer<'_> {
 }
 
 impl<'a> InnerListSerializer<'a> {
+    fn new(buffer: &'a mut String) -> Self {
+        debug_assert!(buffer.ends_with('('));
+        Self {
+            buffer: Some(buffer),
+        }
+    }
+
     /// Serializes the given bare item as a member of the inner list.
     ///
     /// Returns a serializer for the item's parameters.
@@ -410,7 +413,7 @@ impl<'a> InnerListSerializer<'a> {
         bare_item: impl Into<RefBareItem<'b>>,
     ) -> ParameterSerializer<&mut String> {
         let buffer = self.buffer.as_mut().unwrap();
-        if !buffer.is_empty() && !buffer.ends_with('(') {
+        if !buffer.ends_with('(') {
             buffer.push(' ');
         }
         serializer::serialize_bare_item(bare_item, buffer);
