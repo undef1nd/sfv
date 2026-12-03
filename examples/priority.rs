@@ -39,7 +39,8 @@ fn parse_incremental(v: Option<bool>) -> bool {
 // Notes for real-world implementations:
 //
 // - Accept `&[u8]` rather than `&str`, since HTTP header field values are not
-//   necessarily UTF-8.
+//   necessarily UTF-8. When a field is split across multiple HTTP field lines,
+//   combine them with `", "` per RFC 9110 Section 5.3 before parsing.
 // - Encapsulate parsing in a function rather than exposing
 //   `From<&sfv::Dictionary>` or visitor types publicly: RFC 9218 defines
 //   `Priority` in terms of RFC 8941, whereas `sfv::Parser::new` defaults to
