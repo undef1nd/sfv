@@ -64,6 +64,32 @@ macro_rules! impl_eq {
     };
 }
 
+#[cfg(feature = "arbitrary")]
+macro_rules! build_alphabet {
+    () => {
+        &[]
+    };
+    ($pred:path) => {{
+        const DATA: ([u8; 256], usize) = {
+            let mut chars = [0u8; 256];
+            let mut len = 0;
+            let mut c = 0u8;
+            loop {
+                if $pred(c) {
+                    chars[len] = c;
+                    len += 1;
+                }
+                if c == u8::MAX {
+                    break;
+                }
+                c += 1;
+            }
+            (chars, len)
+        };
+        DATA.0.split_at(DATA.1).0
+    }};
+}
+
 macro_rules! impl_string_types {
     (
         owned: $Owned:ident,
@@ -236,7 +262,7 @@ macro_rules! impl_string_types {
 
             // Like `from_string`, but assumes that the contents of the string have already
             // been validated.
-            #[allow(dead_code, reason = "only used for String")]
+            #[allow(dead_code, reason = "only used for String and Arbitrary")]
             pub(crate) fn from_validated_string(v: std::string::String) -> Self {
                 debug_assert!($Ref::validate(v.as_bytes()).is_ok());
                 Self(v)
@@ -318,7 +344,27 @@ macro_rules! impl_string_types {
         #[cfg(feature = "arbitrary")]
         impl<'a> arbitrary::Arbitrary<'a> for $Owned {
             fn arbitrary(u: &mut arbitrary::Unstructured<'a>) -> arbitrary::Result<Self> {
-                <&$Ref>::arbitrary(u).map(ToOwned::to_owned)
+                const START_ALPHABET: &[u8] = build_alphabet!($($is_allowed_start_char)?);
+                const INNER_ALPHABET: &[u8] = build_alphabet!($is_allowed_inner_char);
+
+                let first = if START_ALPHABET.is_empty() {
+                    None
+                } else {
+                    Some(*u.choose(START_ALPHABET)?)
+                };
+                let rest = <&[u8]>::arbitrary(u)?;
+                let mut s = std::string::String::with_capacity(
+                    usize::from(first.is_some()) + rest.len(),
+                );
+                if let Some(first) = first {
+                    s.push(char::from(first));
+                }
+                for &b in rest {
+                    s.push(char::from(
+                        INNER_ALPHABET[usize::from(b) % INNER_ALPHABET.len()],
+                    ));
+                }
+                Ok(Self::from_validated_string(s))
             }
 
             fn size_hint(depth: usize) -> (usize, Option<usize>) {
