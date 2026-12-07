@@ -6,12 +6,27 @@ edition = "2024"
 license = "MIT OR Apache-2.0"
 readme = "README.md"
 documentation = "https://docs.rs/sfv"
-description = """Structured Field Values for HTTP parser.
+description = """Structured Field Values for HTTP parser and serializer.
 Implementation of RFC 8941 and RFC 9651."""
 repository = "https://github.com/undef1nd/sfv"
-keywords = ["http-header", "structured-header", ]
+keywords = [
+    "http-header",
+    "structured-header",
+    "structured-fields",
+    "rfc8941",
+    "rfc9651",
+]
+categories = [
+    "web-programming::http-client",
+    "web-programming::http-server",
+    "parser-implementations",
+    "encoding",
+]
 include = ["/src/**", "/README.md", "/LICENSE-*"]
 rust-version = "1.95"
+
+[package.metadata.docs.rs]
+all-features = true
 
 [workspace]
 members = [".", "benchmarks"]
