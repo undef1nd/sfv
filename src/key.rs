@@ -1,5 +1,3 @@
-use crate::utils;
-
 /// An owned structured field value [key].
 ///
 /// Keys must match the following regular expression:
@@ -32,8 +30,8 @@ impl_string_types!(
     ref: KeyRef,
     const_fn: key_ref,
     desc: "key",
-    is_allowed_start_char: utils::is_allowed_start_key_char,
-    is_allowed_inner_char: utils::is_allowed_inner_key_char,
+    is_allowed_start_char: KeyRef::is_allowed_start_char,
+    is_allowed_inner_char: KeyRef::is_allowed_inner_char,
 );
 
 impl AsRef<KeyRef> for Key {

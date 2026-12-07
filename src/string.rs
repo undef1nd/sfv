@@ -1,7 +1,5 @@
 use std::{borrow::Cow, string::String as StdString};
 
-use crate::utils;
-
 /// An owned structured field value [string].
 ///
 /// Strings may only contain printable ASCII characters (i.e. the range
@@ -28,12 +26,16 @@ impl_string_types!(
     ref: StringRef,
     const_fn: string_ref,
     desc: "string",
-    is_allowed_inner_char: utils::is_allowed_string_char,
+    is_allowed_inner_char: StringRef::is_allowed_char,
 );
 
 impl StringRef {
     /// An empty `&StringRef`.
     pub const EMPTY: &Self = Self::constant("");
+
+    pub(crate) const fn is_allowed_char(c: u8) -> bool {
+        matches!(c, 0x20..=0x7e)
+    }
 }
 
 impl_eq!(StringRef: Cow<'_, StringRef>, StringRef);

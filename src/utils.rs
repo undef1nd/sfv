@@ -1,5 +1,7 @@
 use base64::engine;
 
+use crate::{KeyRef, TokenRef};
+
 pub(crate) const BASE64: engine::GeneralPurpose = engine::GeneralPurpose::new(
     &base64::alphabet::STANDARD,
     engine::GeneralPurposeConfig::new()
@@ -54,24 +56,24 @@ const CHAR_FLAGS: [u8; 256] = {
     table
 };
 
-pub(crate) const fn is_allowed_start_token_char(c: u8) -> bool {
-    c.is_ascii_alphabetic() || c == b'*'
+impl TokenRef {
+    pub(crate) const fn is_allowed_start_char(c: u8) -> bool {
+        c.is_ascii_alphabetic() || c == b'*'
+    }
+
+    pub(crate) const fn is_allowed_inner_char(c: u8) -> bool {
+        CHAR_FLAGS[c as usize] & INNER_TOKEN != 0
+    }
 }
 
-pub(crate) const fn is_allowed_inner_token_char(c: u8) -> bool {
-    CHAR_FLAGS[c as usize] & INNER_TOKEN != 0
-}
+impl KeyRef {
+    pub(crate) const fn is_allowed_start_char(c: u8) -> bool {
+        c.is_ascii_lowercase() || c == b'*'
+    }
 
-pub(crate) const fn is_allowed_start_key_char(c: u8) -> bool {
-    c.is_ascii_lowercase() || c == b'*'
-}
-
-pub(crate) const fn is_allowed_inner_key_char(c: u8) -> bool {
-    CHAR_FLAGS[c as usize] & INNER_KEY != 0
-}
-
-pub(crate) const fn is_allowed_string_char(c: u8) -> bool {
-    matches!(c, 0x20..=0x7e)
+    pub(crate) const fn is_allowed_inner_char(c: u8) -> bool {
+        CHAR_FLAGS[c as usize] & INNER_KEY != 0
+    }
 }
 
 macro_rules! impl_eq {
@@ -198,7 +200,7 @@ macro_rules! impl_string_types {
 
             // Like `from_str`, but assumes that the contents of the string have already
             // been validated.
-            #[allow(dead_code, reason = "only used for StringRef")]
+            #[allow(dead_code, reason = "only used for StringRef and TokenRef")]
             pub(crate) fn from_validated_str(v: &str) -> &Self {
                 debug_assert!(Self::validate(v.as_bytes()).is_ok());
                 Self::cast(v)
@@ -287,7 +289,7 @@ macro_rules! impl_string_types {
 
             // Like `from_string`, but assumes that the contents of the string have already
             // been validated.
-            #[allow(dead_code, reason = "only used for String and Arbitrary")]
+            #[allow(dead_code, reason = "only used for String, Token, and Arbitrary")]
             pub(crate) fn from_validated_string(v: std::string::String) -> Self {
                 debug_assert!($Ref::validate(v.as_bytes()).is_ok());
                 Self(v)
