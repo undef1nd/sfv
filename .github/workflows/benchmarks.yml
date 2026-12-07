@@ -1,0 +1,65 @@
+name: Benchmarks
+
+on:
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: benchmarks-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  gungraun:
+    name: Gungraun benchmarks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: Setup gungraun-runner and Valgrind
+        uses: gungraun/setup-gungraun@v1
+
+      - name: Run benchmarks
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -euo pipefail
+          HEAD_SHA="$(git rev-parse HEAD)"
+          HAS_BASE=0
+
+          if git cat-file -e "${BASE_SHA}:benchmarks/Cargo.toml" 2>/dev/null; then
+            git checkout --detach "$BASE_SHA"
+            if cargo bench -p benchmarks --bench gungraun -- --save-baseline=base; then
+              HAS_BASE=1
+            fi
+            git checkout --detach "$HEAD_SHA"
+          fi
+
+          STATUS=0
+          if [ "$HAS_BASE" -eq 1 ]; then
+            GUNGRAUN_COLOR=never cargo bench -p benchmarks --bench gungraun -- \
+              --baseline=base \
+              --callgrind-limits=ir=5% \
+              | tee "$RUNNER_TEMP/gungraun.txt" || STATUS=$?
+          else
+            GUNGRAUN_COLOR=never cargo bench -p benchmarks --bench gungraun \
+              | tee "$RUNNER_TEMP/gungraun.txt" || STATUS=$?
+          fi
+
+          {
+            echo '```text'
+            cat "$RUNNER_TEMP/gungraun.txt"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          exit "$STATUS"

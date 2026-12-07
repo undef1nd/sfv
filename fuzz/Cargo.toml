@@ -7,6 +7,8 @@ edition = "2024"
 [package.metadata]
 cargo-fuzz = true
 
+[workspace]
+
 [dependencies]
 arbitrary = { version = "1.5.0", features = ["derive"] }
 libfuzzer-sys = "0.4"
