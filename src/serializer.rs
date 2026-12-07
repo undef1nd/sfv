@@ -82,6 +82,11 @@ pub(crate) fn serialize_token(value: &TokenRef, output: &mut String) {
 pub(crate) fn serialize_byte_sequence(value: &[u8], output: &mut String) {
     // https://httpwg.org/specs/rfc9651.html#ser-binary
 
+    if let Some(len) =
+        base64::encoded_len(value.len(), /*padding=*/ true).and_then(|n| n.checked_add(2))
+    {
+        output.reserve(len);
+    }
     output.push(':');
     base64::Engine::encode_string(&utils::BASE64, value, output);
     output.push(':');
