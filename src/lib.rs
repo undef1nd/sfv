@@ -78,12 +78,10 @@ Serializes an `Item`:
 use sfv::{Decimal, ItemSerializer, integer, key_ref, string_ref};
 
 # fn main() {
-let serialized_item = ItemSerializer::new()
-    .bare_item(string_ref("foo"))
-    .parameter(key_ref("key"), Decimal::from_integer_scaled_1000(integer(13_457)))
-    .finish();
+let mut ser = ItemSerializer::new(string_ref("foo"));
+ser.parameter(key_ref("key"), Decimal::from_integer_scaled_1000(integer(13_457)));
 
-assert_eq!(serialized_item, r#""foo";key=13.457"#);
+assert_eq!(ser.finish(), r#""foo";key=13.457"#);
 # }
 ```
 

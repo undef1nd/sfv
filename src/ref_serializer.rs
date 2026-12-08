@@ -18,92 +18,80 @@ use crate::{KeyRef, RefBareItem, serializer};
 /// use sfv::{ItemSerializer, key_ref};
 ///
 /// # fn main() {
-/// let serialized_item = ItemSerializer::new()
-///     .bare_item(11)
-///     .parameter(key_ref("foo"), true)
-///     .finish();
+/// let mut ser = ItemSerializer::new(11);
+/// ser.parameter(key_ref("foo"), true);
 ///
-/// assert_eq!(serialized_item, "11;foo");
+/// assert_eq!(ser.finish(), "11;foo");
 /// # }
 /// ```
 // https://httpwg.org/specs/rfc9651.html#ser-item
 #[derive(Debug)]
-#[must_use]
 pub struct ItemSerializer<W> {
     buffer: W,
 }
 
-impl Default for ItemSerializer<String> {
-    fn default() -> Self {
-        Self::new()
-    }
-}
-
 impl ItemSerializer<String> {
-    /// Creates a serializer that writes into a new string.
-    pub fn new() -> Self {
-        Self {
-            buffer: String::new(),
-        }
+    /// Creates a serializer that writes the given bare item into a new string.
+    #[must_use]
+    pub fn new<'b>(bare_item: impl Into<RefBareItem<'b>>) -> Self {
+        let mut buffer = String::new();
+        serializer::serialize_bare_item(bare_item, &mut buffer);
+        Self { buffer }
     }
 }
 
 impl<'a> ItemSerializer<&'a mut String> {
-    /// Creates a serializer that writes into the given string.
-    pub fn with_buffer(buffer: &'a mut String) -> Self {
+    /// Creates a serializer that writes the given bare item into the given string.
+    pub fn with_buffer<'b>(buffer: &'a mut String, bare_item: impl Into<RefBareItem<'b>>) -> Self {
+        serializer::serialize_bare_item(bare_item, buffer);
         Self { buffer }
     }
 }
 
 impl<W: BorrowMut<String>> ItemSerializer<W> {
-    /// Serializes the given bare item.
-    ///
-    /// Returns a serializer for the item's parameters.
-    pub fn bare_item<'b>(
-        mut self,
-        bare_item: impl Into<RefBareItem<'b>>,
-    ) -> ParameterSerializer<W> {
-        serializer::serialize_bare_item(bare_item, self.buffer.borrow_mut());
+    /// Serializes a parameter with the given name and value.
+    pub fn parameter<'b>(&mut self, name: &KeyRef, value: impl Into<RefBareItem<'b>>) {
+        serializer::serialize_parameter(name, value, self.buffer.borrow_mut());
+    }
+
+    /// Serializes the given parameters.
+    pub fn parameters<'b>(
+        &mut self,
+        params: impl IntoIterator<Item = (impl AsRef<KeyRef>, impl Into<RefBareItem<'b>>)>,
+    ) {
         ParameterSerializer {
-            buffer: self.buffer,
+            buffer: self.buffer.borrow_mut(),
         }
+        .parameters(params);
+    }
+
+    /// Finishes item serialization and returns the serializer's output.
+    #[must_use]
+    pub fn finish(self) -> W {
+        self.buffer
     }
 }
 
 /// Serializes parameters incrementally.
 #[derive(Debug)]
-pub struct ParameterSerializer<W> {
-    buffer: W,
+pub struct ParameterSerializer<'a> {
+    buffer: &'a mut String,
 }
 
-impl<W: BorrowMut<String>> ParameterSerializer<W> {
+impl ParameterSerializer<'_> {
     /// Serializes a parameter with the given name and value.
-    ///
-    /// Returns the serializer.
-    #[allow(clippy::return_self_not_must_use)]
-    pub fn parameter<'b>(mut self, name: &KeyRef, value: impl Into<RefBareItem<'b>>) -> Self {
-        serializer::serialize_parameter(name, value, self.buffer.borrow_mut());
-        self
+    pub fn parameter<'b>(&mut self, name: &KeyRef, value: impl Into<RefBareItem<'b>>) {
+        serializer::serialize_parameter(name, value, self.buffer);
     }
 
     /// Serializes the given parameters.
-    ///
-    /// Returns the serializer.
-    #[allow(clippy::return_self_not_must_use)]
     pub fn parameters<'b>(
-        mut self,
+        &mut self,
         params: impl IntoIterator<Item = (impl AsRef<KeyRef>, impl Into<RefBareItem<'b>>)>,
-    ) -> Self {
+    ) {
         for (name, value) in params {
-            serializer::serialize_parameter(name.as_ref(), value, self.buffer.borrow_mut());
+            serializer::serialize_parameter(name.as_ref(), value, self.buffer);
         }
-        self
-    }
-
-    /// Finishes parameter serialization and returns the serializer's output.
-    #[must_use]
-    pub fn finish(self) -> W {
-        self.buffer
     }
 }
 
@@ -193,7 +181,7 @@ impl<W: BorrowMut<String>> ListSerializer<W> {
     pub fn bare_item<'b>(
         &mut self,
         bare_item: impl Into<RefBareItem<'b>>,
-    ) -> ParameterSerializer<&mut String> {
+    ) -> ParameterSerializer<'_> {
         let buffer = self.buffer.borrow_mut();
         maybe_write_separator(buffer, &mut self.first);
         serializer::serialize_bare_item(bare_item, buffer);
@@ -320,7 +308,7 @@ impl<W: BorrowMut<String>> DictionarySerializer<W> {
         &mut self,
         name: &KeyRef,
         value: impl Into<RefBareItem<'b>>,
-    ) -> ParameterSerializer<&mut String> {
+    ) -> ParameterSerializer<'_> {
         let buffer = self.buffer.borrow_mut();
         maybe_write_separator(buffer, &mut self.first);
         serializer::serialize_key(name, buffer);
@@ -411,7 +399,7 @@ impl<'a> InnerListSerializer<'a> {
     pub fn bare_item<'b>(
         &mut self,
         bare_item: impl Into<RefBareItem<'b>>,
-    ) -> ParameterSerializer<&mut String> {
+    ) -> ParameterSerializer<'_> {
         let buffer = self.buffer.as_mut().unwrap();
         if !buffer.ends_with('(') {
             buffer.push(' ');
@@ -431,7 +419,7 @@ impl<'a> InnerListSerializer<'a> {
     /// Closes the inner list and returns a serializer for its parameters.
     #[must_use]
     #[allow(clippy::missing_panics_doc)]
-    pub fn finish(mut self) -> ParameterSerializer<&'a mut String> {
+    pub fn finish(mut self) -> ParameterSerializer<'a> {
         let buffer = self.buffer.take().unwrap();
         buffer.push(')');
         ParameterSerializer { buffer }

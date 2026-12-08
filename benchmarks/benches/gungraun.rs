@@ -40,10 +40,6 @@ fn assert_serialized<R: Into<Option<String>>>(res: R) {
     assert_ne!(res.into().unwrap(), "");
 }
 
-fn serialize_item_ref<W: BorrowMut<String>>(ser: ItemSerializer<W>) -> W {
-    ser.bare_item(ITEM_TOKEN).finish()
-}
-
 fn serialize_list_ref<W: BorrowMut<String>>(mut ser: ListSerializer<W>) -> Option<W> {
     ser.bare_item(const { token_ref("a") });
     ser.bare_item(const { token_ref("abcdefghigklmnoprst") });
@@ -129,12 +125,12 @@ fn serializing_parsed<T: FieldType>(value: &T) -> T::SerializeResult {
 
 #[library_benchmark(teardown = assert_serialized)]
 fn serializing_item_ref() -> String {
-    serialize_item_ref(ItemSerializer::new())
+    ItemSerializer::new(ITEM_TOKEN).finish()
 }
 
 #[library_benchmark(setup = setup_buffer, teardown = assert_serialized)]
 fn serializing_item_ref_with_buffer(mut buf: String) -> String {
-    serialize_item_ref(ItemSerializer::with_buffer(&mut buf));
+    ItemSerializer::with_buffer(&mut buf, ITEM_TOKEN);
     buf
 }
 

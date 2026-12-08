@@ -7,24 +7,29 @@ use crate::{
 
 #[test]
 fn test_fast_serialize_item() {
-    fn check(ser: ItemSerializer<impl BorrowMut<String>>) {
-        let output = ser
-            .bare_item(token_ref("hello"))
-            .parameter(key_ref("abc"), true)
-            .finish();
+    fn check(mut ser: ItemSerializer<impl BorrowMut<String>>) {
+        ser.parameter(key_ref("abc"), true);
+        let output = ser.finish();
         assert_eq!("hello;abc", output.borrow());
     }
 
-    check(ItemSerializer::new());
-    check(ItemSerializer::with_buffer(&mut String::new()));
+    check(ItemSerializer::new(token_ref("hello")));
+    check(ItemSerializer::with_buffer(
+        &mut String::new(),
+        token_ref("hello"),
+    ));
+
+    let mut output = String::from(" ");
+    ItemSerializer::with_buffer(&mut output, token_ref("hello"));
+    assert_eq!(output, " hello");
 }
 
 #[test]
 fn test_fast_serialize_list() {
     fn check(mut ser: ListSerializer<impl BorrowMut<String>>) {
-        ser.bare_item(token_ref("hello"))
-            .parameter(key_ref("key1"), true)
-            .parameter(key_ref("key2"), false);
+        let mut params = ser.bare_item(token_ref("hello"));
+        params.parameter(key_ref("key1"), true);
+        params.parameter(key_ref("key2"), false);
 
         {
             let mut ser = ser.inner_list();
@@ -48,16 +53,16 @@ fn test_fast_serialize_list() {
 #[test]
 fn test_fast_serialize_dict() {
     fn check(mut ser: DictionarySerializer<impl BorrowMut<String>>) {
-        ser.bare_item(key_ref("member1"), token_ref("hello"))
-            .parameter(key_ref("key1"), true)
-            .parameter(key_ref("key2"), false);
+        let mut params = ser.bare_item(key_ref("member1"), token_ref("hello"));
+        params.parameter(key_ref("key1"), true);
+        params.parameter(key_ref("key2"), false);
 
-        ser.bare_item(key_ref("member2"), true)
-            .parameter(
-                key_ref("key3"),
-                Decimal::from_integer_scaled_1000(integer(45_459)),
-            )
-            .parameter(key_ref("key4"), string_ref("str"));
+        let mut params = ser.bare_item(key_ref("member2"), true);
+        params.parameter(
+            key_ref("key3"),
+            Decimal::from_integer_scaled_1000(integer(45_459)),
+        );
+        params.parameter(key_ref("key4"), string_ref("str"));
 
         {
             let mut ser = ser.inner_list(key_ref("key5"));
