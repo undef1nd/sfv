@@ -1,4 +1,4 @@
-use crate::{Token, TokenRef, error::StringError};
+use crate::{Token, TokenRef, error::StringError, key_ref, token_ref};
 
 #[test]
 #[should_panic = "cannot be empty"]
@@ -48,4 +48,17 @@ fn test_conversions() {
         Token::from_string("s ".to_owned()),
         Err((StringError::InvalidCharacter(1).into(), "s ".to_owned())),
     );
+
+    for raw in ["*", "a", "*0_-.a"] {
+        let key = key_ref(raw);
+        let token = <&TokenRef>::from(key);
+        assert_eq!(token, token_ref(raw));
+        assert!(std::ptr::eq(token.as_str(), key.as_str()));
+
+        let owned_key = key.to_owned();
+        let ptr = owned_key.as_str().as_ptr();
+        let owned_token = Token::from(owned_key);
+        assert_eq!(owned_token, token_ref(raw));
+        assert_eq!(owned_token.as_str().as_ptr(), ptr);
+    }
 }

@@ -249,7 +249,7 @@ impl<'de> Parser<'de> {
             Some(b':') => BareItemFromInput::ByteSequence(self.parse_byte_sequence()?),
             Some(b'@') => BareItemFromInput::Date(self.parse_date()?),
             Some(b'%') => BareItemFromInput::DisplayString(self.parse_display_string()?),
-            Some(c) if utils::is_allowed_start_token_char(c) => {
+            Some(c) if TokenRef::is_allowed_start_char(c) => {
                 BareItemFromInput::Token(self.parse_token()?)
             }
             Some(b'-' | b'0'..=b'9') => match self.parse_number()? {
@@ -311,7 +311,7 @@ impl<'de> Parser<'de> {
                         Cow::Owned(String::from_validated_string(output))
                     });
                 }
-                c if !utils::is_allowed_string_char(c) => {
+                c if !StringRef::is_allowed_char(c) => {
                     return Err(error::Repr::InvalidStringCharacter(self.index));
                 }
                 b'\\' => {
@@ -525,7 +525,7 @@ impl<'de> Parser<'de> {
                         }
                     };
                 }
-                c if !utils::is_allowed_string_char(c) => {
+                c if !StringRef::is_allowed_char(c) => {
                     return Err(error::Repr::InvalidDisplayStringCharacter(self.index));
                 }
                 b'%' => {

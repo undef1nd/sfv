@@ -1,4 +1,4 @@
-use crate::utils;
+use crate::{Key, KeyRef};
 
 /// An owned structured field value [token].
 ///
@@ -32,6 +32,33 @@ impl_string_types!(
     ref: TokenRef,
     const_fn: token_ref,
     desc: "token",
-    is_allowed_start_char: utils::is_allowed_start_token_char,
-    is_allowed_inner_char: utils::is_allowed_inner_token_char,
+    is_allowed_start_char: TokenRef::is_allowed_start_char,
+    is_allowed_inner_char: TokenRef::is_allowed_inner_char,
 );
+
+// Verify at compile time that every valid `Key` / `KeyRef` is also a valid
+// `Token` / `TokenRef` (both require a start char and validate each inner char
+// independently via `impl_string_types!`).
+const _: () = {
+    let mut c = 0u8;
+    loop {
+        assert!(!KeyRef::is_allowed_start_char(c) || TokenRef::is_allowed_start_char(c));
+        assert!(!KeyRef::is_allowed_inner_char(c) || TokenRef::is_allowed_inner_char(c));
+        if c == u8::MAX {
+            break;
+        }
+        c += 1;
+    }
+};
+
+impl From<Key> for Token {
+    fn from(v: Key) -> Self {
+        Self::from_validated_string(v.into())
+    }
+}
+
+impl<'a> From<&'a KeyRef> for &'a TokenRef {
+    fn from(v: &'a KeyRef) -> Self {
+        TokenRef::from_validated_str(v.as_str())
+    }
+}
