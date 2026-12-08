@@ -171,8 +171,8 @@ impl fmt::Display for Error {
 impl std::error::Error for Error {}
 
 impl Error {
-    /// Returns the zero-based index in the input at which the error occurred,
-    /// if any.
+    /// Returns the zero-based byte index in the input at which the error
+    /// occurred, if any.
     #[must_use]
     pub fn index(&self) -> Option<usize> {
         self.repr.parts().1

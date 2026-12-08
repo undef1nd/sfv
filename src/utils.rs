@@ -300,7 +300,7 @@ macro_rules! impl_string_types {
         ///
         #[doc = concat!("This is a convenience free function for [`", stringify!($Ref), "::constant`].")]
         ///
-        /// This method is intended to be called from `const` contexts in which the
+        /// This function is intended to be called from `const` contexts in which the
         #[doc = concat!("value is known to be valid. Use [`", stringify!($Ref), "::from_str`] for non-panicking")]
         /// conversions.
         #[must_use]

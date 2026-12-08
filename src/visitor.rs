@@ -6,13 +6,13 @@ Contains traits for parsing structured-field values incrementally.
 Visitor trait methods are intentionally infallible and cannot short-circuit
 parsing early:
 
-- **Strict syntactic validation ([RFC 9651 Section 1.2], [Section 4.2]):**
+- **Strict syntactic validation ([RFC 9651 Section 1.1], [Section 4.2]):**
   Structured-field parsers must reject the entire field value if *any* part of
   the input is syntactically malformed—even parts whose values are semantically
   ignored or follow an earlier semantic error. Aborting mid-parse on a visitor
   error would leave trailing input unparsed and misclassify syntax errors (such
   as `123;0` when expecting a token) as semantic errors.
-- **Duplicate dictionary and parameter keys ([RFC 9651 Section 4.2.2], [Section 4.2.6]):**
+- **Duplicate dictionary and parameter keys ([RFC 9651 Section 4.2.2], [Section 4.2.3.2]):**
   When duplicate keys appear in the same dictionary or parameter list, all but
   the last instance must be ignored. Preventing mid-parse failure ensures an
   invalid value on an earlier occurrence of a key (such as `color=123, color=red`
@@ -35,10 +35,10 @@ allocation. Use [`Ignored`] or [`Option<V>`] (`None`) to skip visiting irrelevan
 or already-invalidated subtrees while still syntactically validating the
 underlying input.
 
-[RFC 9651 Section 1.2]: <https://httpwg.org/specs/rfc9651.html#strict>
+[RFC 9651 Section 1.1]: <https://httpwg.org/specs/rfc9651.html#strict>
 [Section 4.2]: <https://httpwg.org/specs/rfc9651.html#text-parse>
 [RFC 9651 Section 4.2.2]: <https://httpwg.org/specs/rfc9651.html#parse-dictionary>
-[Section 4.2.6]: <https://httpwg.org/specs/rfc9651.html#parse-param>
+[Section 4.2.3.2]: <https://httpwg.org/specs/rfc9651.html#parse-param>
 
 # Example
 
@@ -541,7 +541,7 @@ pub trait DictionaryVisitor<'de> {
     /// [RFC 9651]: <https://httpwg.org/specs/rfc9651.html#parse-dictionary>
     fn entry(&mut self, key: &'de KeyRef) -> impl EntryVisitor<'de>;
 
-    /// Called after all dictionary keys have been parsed.
+    /// Called after all dictionary entries have been parsed.
     fn finish(self) -> Self::Out;
 }
 
