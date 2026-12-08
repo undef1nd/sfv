@@ -119,7 +119,7 @@ fn parsing_dict_visitor(input: &str) -> Result<(), Error> {
 #[bench::item(LazyLock::force(&PARSED_ITEM))]
 #[bench::list(LazyLock::force(&PARSED_LIST))]
 #[bench::dict(LazyLock::force(&PARSED_DICT))]
-fn serializing_parsed<T: FieldType>(value: &T) -> T::SerializeResult {
+fn serializing_parsed<T: FieldType>(value: &T) -> T::SerializeResult<String> {
     value.serialize()
 }
 
