@@ -2,7 +2,7 @@ use std::{borrow::BorrowMut, sync::LazyLock};
 
 use gungraun::{Sandbox, prelude::*};
 use sfv::{
-    Decimal, DictSerializer, Dictionary, Error, FieldType, Item, ItemSerializer, List,
+    Decimal, Dictionary, DictionarySerializer, Error, FieldType, Item, ItemSerializer, List,
     ListSerializer, Parser, TokenRef, integer, key_ref, string_ref, token_ref, visitor::Ignored,
 };
 
@@ -63,7 +63,7 @@ fn serialize_list_ref<W: BorrowMut<String>>(mut ser: ListSerializer<W>) -> Optio
     ser.finish()
 }
 
-fn serialize_dict_ref<W: BorrowMut<String>>(mut ser: DictSerializer<W>) -> Option<W> {
+fn serialize_dict_ref<W: BorrowMut<String>>(mut ser: DictionarySerializer<W>) -> Option<W> {
     ser.bare_item(const { key_ref("a") }, true);
     ser.bare_item(
         const { key_ref("dict_key2") },
@@ -151,12 +151,12 @@ fn serializing_list_ref_with_buffer(mut buf: String) -> String {
 
 #[library_benchmark(teardown = assert_serialized)]
 fn serializing_dict_ref() -> Option<String> {
-    serialize_dict_ref(DictSerializer::new())
+    serialize_dict_ref(DictionarySerializer::new())
 }
 
 #[library_benchmark(setup = setup_buffer, teardown = assert_serialized)]
 fn serializing_dict_ref_with_buffer(mut buf: String) -> String {
-    let _ = serialize_dict_ref(DictSerializer::with_buffer(&mut buf));
+    let _ = serialize_dict_ref(DictionarySerializer::with_buffer(&mut buf));
     buf
 }
 

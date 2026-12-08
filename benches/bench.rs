@@ -2,7 +2,7 @@ use std::{borrow::BorrowMut, hint::black_box};
 
 use criterion::{BenchmarkId, Criterion, criterion_group, criterion_main};
 use sfv::{
-    Decimal, DictSerializer, Dictionary, FieldType as _, Item, ItemSerializer, List,
+    Decimal, Dictionary, DictionarySerializer, FieldType as _, Item, ItemSerializer, List,
     ListSerializer, Parser, TokenRef, integer, key_ref, string_ref, token_ref, visitor::Ignored,
 };
 
@@ -180,7 +180,7 @@ fn serializing_list(c: &mut Criterion) {
     group.finish();
 }
 
-fn serialize_dict_ref<W: BorrowMut<String>>(mut ser: DictSerializer<W>) -> Option<W> {
+fn serialize_dict_ref<W: BorrowMut<String>>(mut ser: DictionarySerializer<W>) -> Option<W> {
     ser.bare_item(const { key_ref("a") }, true);
     ser.bare_item(
         const { key_ref("dict_key2") },
@@ -206,7 +206,7 @@ fn serializing_dict(c: &mut Criterion) {
     let parsed_dict: Dictionary = Parser::new(DICT_FIXTURE).parse().unwrap();
     assert_eq!(
         parsed_dict.serialize(),
-        serialize_dict_ref(DictSerializer::new()),
+        serialize_dict_ref(DictionarySerializer::new()),
     );
 
     let mut group = c.benchmark_group("serializing_dict");
@@ -214,13 +214,13 @@ fn serializing_dict(c: &mut Criterion) {
         b.iter(|| parsed_dict.serialize().unwrap());
     });
     group.bench_function("ref", |b| {
-        b.iter(|| serialize_dict_ref(DictSerializer::new()).unwrap());
+        b.iter(|| serialize_dict_ref(DictionarySerializer::new()).unwrap());
     });
     group.bench_function("ref_with_buffer", |b| {
         let mut buf = String::new();
         b.iter(|| {
             buf.clear();
-            black_box(serialize_dict_ref(DictSerializer::with_buffer(&mut buf)).unwrap());
+            black_box(serialize_dict_ref(DictionarySerializer::with_buffer(&mut buf)).unwrap());
         });
     });
     group.finish();

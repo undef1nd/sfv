@@ -249,10 +249,10 @@ impl<W: BorrowMut<String>> ListSerializer<W> {
 /// [RFC 9651]: <https://httpwg.org/specs/rfc9651.html>
 ///
 /// ```
-/// use sfv::{DictSerializer, Decimal, integer, key_ref, string_ref, token_ref};
+/// use sfv::{DictionarySerializer, Decimal, integer, key_ref, string_ref, token_ref};
 ///
 /// # fn main() {
-/// let mut ser = DictSerializer::new();
+/// let mut ser = DictionarySerializer::new();
 ///
 /// ser.bare_item(key_ref("member1"), 11)
 ///     .parameter(key_ref("foo"), true);
@@ -280,18 +280,18 @@ impl<W: BorrowMut<String>> ListSerializer<W> {
 // https://httpwg.org/specs/rfc9651.html#ser-dictionary
 #[derive(Debug)]
 #[must_use]
-pub struct DictSerializer<W> {
+pub struct DictionarySerializer<W> {
     buffer: W,
     first: bool,
 }
 
-impl Default for DictSerializer<String> {
+impl Default for DictionarySerializer<String> {
     fn default() -> Self {
         Self::new()
     }
 }
 
-impl DictSerializer<String> {
+impl DictionarySerializer<String> {
     /// Creates a serializer that writes into a new string.
     pub fn new() -> Self {
         Self {
@@ -301,7 +301,7 @@ impl DictSerializer<String> {
     }
 }
 
-impl<'a> DictSerializer<&'a mut String> {
+impl<'a> DictionarySerializer<&'a mut String> {
     /// Creates a serializer that writes into the given string.
     pub fn with_buffer(buffer: &'a mut String) -> Self {
         Self {
@@ -311,7 +311,7 @@ impl<'a> DictSerializer<&'a mut String> {
     }
 }
 
-impl<W: BorrowMut<String>> DictSerializer<W> {
+impl<W: BorrowMut<String>> DictionarySerializer<W> {
     /// Serializes the given bare item as a member of the dictionary with the
     /// given key.
     ///
