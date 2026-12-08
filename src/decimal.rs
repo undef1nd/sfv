@@ -105,7 +105,7 @@ macro_rules! impl_try_from_integer {
                 type Error = Error;
 
                 fn try_from(v: $from) -> Result<Decimal, Error> {
-                    match v.checked_mul(1000) {
+                    match i64::try_from(v).ok().and_then(|v| v.checked_mul(1000)) {
                         None => Err(error::Repr::OutOfRange.into()),
                         Some(v) => Integer::try_from(v).map(Decimal),
                     }
