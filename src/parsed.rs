@@ -272,10 +272,9 @@ impl FieldType for Item {
     type SerializeResult = String;
 
     fn serialize(&self) -> String {
-        crate::ItemSerializer::new()
-            .bare_item(&self.bare_item)
-            .parameters(&self.params)
-            .finish()
+        let mut ser = crate::ItemSerializer::new(&self.bare_item);
+        ser.parameters(&self.params);
+        ser.finish()
     }
 
     fn parse(parser: Parser<'_>) -> Result<Self, Error> {

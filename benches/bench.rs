@@ -109,15 +109,11 @@ criterion_group!(
     serializing_byte_sequence,
 );
 
-fn serialize_item_ref<W: BorrowMut<String>>(ser: ItemSerializer<W>) -> W {
-    ser.bare_item(ITEM_TOKEN).finish()
-}
-
 fn serializing_item(c: &mut Criterion) {
     let parsed_item: Item = Parser::new(ITEM_FIXTURE).parse().unwrap();
     assert_eq!(
         parsed_item.serialize(),
-        serialize_item_ref(ItemSerializer::new()),
+        ItemSerializer::new(ITEM_TOKEN).finish(),
     );
 
     let mut group = c.benchmark_group("serializing_item");
@@ -125,13 +121,13 @@ fn serializing_item(c: &mut Criterion) {
         b.iter(|| parsed_item.serialize());
     });
     group.bench_function("ref", |b| {
-        b.iter(|| serialize_item_ref(ItemSerializer::new()));
+        b.iter(|| ItemSerializer::new(ITEM_TOKEN).finish());
     });
     group.bench_function("ref_with_buffer", |b| {
         let mut buf = String::new();
         b.iter(|| {
             buf.clear();
-            black_box(serialize_item_ref(ItemSerializer::with_buffer(&mut buf)));
+            black_box(ItemSerializer::with_buffer(&mut buf, ITEM_TOKEN).finish());
         });
     });
     group.finish();
@@ -234,16 +230,13 @@ fn serializing_byte_sequence(c: &mut Criterion) {
 
     for (kind, input) in [("small", small.as_slice()), ("large", large.as_slice())] {
         let parsed = Item::from(input.to_vec());
-        assert_eq!(
-            parsed.serialize(),
-            ItemSerializer::new().bare_item(input).finish(),
-        );
+        assert_eq!(parsed.serialize(), ItemSerializer::new(input).finish());
 
         group.bench_function(BenchmarkId::new("parsed", kind), |b| {
             b.iter(|| parsed.serialize());
         });
         group.bench_with_input(BenchmarkId::new("ref", kind), input, |b, input| {
-            b.iter(|| ItemSerializer::new().bare_item(input).finish());
+            b.iter(|| ItemSerializer::new(input).finish());
         });
         group.bench_with_input(
             BenchmarkId::new("ref_with_buffer", kind),
@@ -252,11 +245,7 @@ fn serializing_byte_sequence(c: &mut Criterion) {
                 let mut buf = String::new();
                 b.iter(|| {
                     buf.clear();
-                    black_box(
-                        ItemSerializer::with_buffer(&mut buf)
-                            .bare_item(input)
-                            .finish(),
-                    );
+                    black_box(ItemSerializer::with_buffer(&mut buf, input).finish());
                 });
             },
         );
