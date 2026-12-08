@@ -28,7 +28,7 @@ impl Date {
 
     /// Returns the date as an integer number of seconds from the Unix epoch.
     #[must_use]
-    pub fn unix_seconds(&self) -> Integer {
+    pub fn unix_seconds(self) -> Integer {
         self.0
     }
 
