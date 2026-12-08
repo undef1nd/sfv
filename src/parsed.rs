@@ -252,7 +252,7 @@ pub trait FieldType: Sealed {
     /// [RFC 9651]: <https://httpwg.org/specs/rfc9651.html>
     ///
     /// Use [`crate::ItemSerializer`], [`crate::ListSerializer`], or
-    /// [`crate::DictSerializer`] to serialize components incrementally without
+    /// [`crate::DictionarySerializer`] to serialize components incrementally without
     /// having to create an [`Item`], [`List`], or [`Dictionary`].
     #[must_use]
     fn serialize(&self) -> Self::SerializeResult;
@@ -309,7 +309,7 @@ impl FieldType for Dictionary {
     type SerializeResult = Option<String>;
 
     fn serialize(&self) -> Option<String> {
-        let mut ser = crate::DictSerializer::new();
+        let mut ser = crate::DictionarySerializer::new();
         ser.members(self);
         ser.finish()
     }

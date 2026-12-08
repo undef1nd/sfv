@@ -115,10 +115,10 @@ assert_eq!(
 
 Serializes a `Dictionary`:
 ```
-use sfv::{DictSerializer, key_ref, string_ref};
+use sfv::{DictionarySerializer, key_ref, string_ref};
 
 # fn main() {
-let mut ser = DictSerializer::new();
+let mut ser = DictionarySerializer::new();
 
 ser.bare_item(key_ref("key1"), string_ref("apple"));
 
@@ -204,7 +204,7 @@ pub use key::{Key, KeyRef, key_ref};
 pub use parsed::{Dictionary, FieldType, InnerList, Item, List, ListEntry, Parameters};
 pub use parser::Parser;
 pub use ref_serializer::{
-    DictSerializer, InnerListSerializer, ItemSerializer, ListSerializer, ParameterSerializer,
+    DictionarySerializer, InnerListSerializer, ItemSerializer, ListSerializer, ParameterSerializer,
 };
 pub use string::{String, StringRef, string_ref};
 pub use token::{Token, TokenRef, token_ref};
@@ -393,7 +393,7 @@ pub type BareItem = GenericBareItem<String, Vec<u8>, Token, StdString>;
 
 /// A [bare item] that borrows its data.
 ///
-/// Used to serialize values via [`ItemSerializer`], [`ListSerializer`], and [`DictSerializer`].
+/// Used to serialize values via [`ItemSerializer`], [`ListSerializer`], and [`DictionarySerializer`].
 ///
 /// [bare item]: <https://httpwg.org/specs/rfc9651.html#item>
 ///

@@ -1,7 +1,7 @@
 use std::borrow::BorrowMut;
 
 use crate::{
-    Decimal, DictSerializer, ItemSerializer, ListSerializer, integer, key_ref, string_ref,
+    Decimal, DictionarySerializer, ItemSerializer, ListSerializer, integer, key_ref, string_ref,
     token_ref,
 };
 
@@ -47,7 +47,7 @@ fn test_fast_serialize_list() {
 
 #[test]
 fn test_fast_serialize_dict() {
-    fn check(mut ser: DictSerializer<impl BorrowMut<String>>) {
+    fn check(mut ser: DictionarySerializer<impl BorrowMut<String>>) {
         ser.bare_item(key_ref("member1"), token_ref("hello"))
             .parameter(key_ref("key1"), true)
             .parameter(key_ref("key2"), false);
@@ -84,20 +84,23 @@ fn test_fast_serialize_dict() {
         );
     }
 
-    check(DictSerializer::new());
-    check(DictSerializer::with_buffer(&mut String::new()));
+    check(DictionarySerializer::new());
+    check(DictionarySerializer::with_buffer(&mut String::new()));
 }
 
 #[test]
 fn test_serialize_empty() {
     assert_eq!(None, ListSerializer::new().finish());
-    assert_eq!(None, DictSerializer::new().finish());
+    assert_eq!(None, DictionarySerializer::new().finish());
 
     let mut output = String::from(" ");
     assert_eq!(None, ListSerializer::with_buffer(&mut output).finish());
 
     let mut output = String::from(" ");
-    assert_eq!(None, DictSerializer::with_buffer(&mut output).finish());
+    assert_eq!(
+        None,
+        DictionarySerializer::with_buffer(&mut output).finish()
+    );
 }
 
 // Regression test for https://github.com/undef1nd/sfv/issues/131.
@@ -108,6 +111,6 @@ fn test_with_buffer_separator() {
     assert_eq!(output, " 1");
 
     let mut output = String::from(" ");
-    DictSerializer::with_buffer(&mut output).bare_item(key_ref("key1"), 1);
+    DictionarySerializer::with_buffer(&mut output).bare_item(key_ref("key1"), 1);
     assert_eq!(output, " key1=1");
 }
