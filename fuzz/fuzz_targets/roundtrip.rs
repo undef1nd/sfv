@@ -15,8 +15,8 @@ where
 {
     if let Some(serialized) = val.serialize().into() {
         assert!(!is_empty);
-        let reparsed = sfv::Parser::new(&serialized).parse::<T>().unwrap();
-        assert_eq!(reparsed, *val);
+        let reparsed = sfv::Parser::new(&serialized).parse::<T>();
+        assert_eq!(reparsed.as_ref(), Ok(val));
     } else {
         assert!(is_empty);
     }

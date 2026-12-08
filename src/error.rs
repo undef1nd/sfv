@@ -1,7 +1,6 @@
 use std::fmt;
 
-#[derive(Clone, Copy, Debug)]
-#[cfg_attr(test, derive(PartialEq))]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Repr {
     OutOfRange,
     NaN,
@@ -152,8 +151,7 @@ impl fmt::Display for Repr {
 /// assert_eq!(format!("{:#}", err), "expected start of key ('a'-'z' or '*')");
 /// assert_eq!(err.index(), Some(4));
 /// ```
-#[derive(Debug)]
-#[cfg_attr(test, derive(PartialEq))]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Error {
     repr: Repr,
 }
@@ -181,8 +179,7 @@ impl Error {
     }
 }
 
-#[derive(Clone, Copy, Debug)]
-#[cfg_attr(test, derive(PartialEq))]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum StringError {
     Empty,
     InvalidCharacter(usize),

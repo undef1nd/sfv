@@ -18,16 +18,15 @@ fn check<'a, T>(
 
     let parsed = parser().parse::<T>();
     let ignored = parse_ignored(parser(), sfv::visitor::Ignored);
-    assert_eq!(parsed.is_ok(), ignored.is_ok());
+    assert_eq!(parsed.as_ref().err(), ignored.as_ref().err());
 
     if let Ok(val) = parsed
         && let Some(serialized) = val.serialize().into()
     {
         let reparsed = sfv::Parser::new(&serialized)
             .with_version(input.version)
-            .parse::<T>()
-            .unwrap();
-        assert_eq!(reparsed, val);
+            .parse::<T>();
+        assert_eq!(reparsed, Ok(val));
     }
 }
 

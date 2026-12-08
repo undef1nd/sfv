@@ -29,7 +29,7 @@ where
         + TryFrom<sfv::Integer, Error = sfv::Error>,
 {
     let int: sfv::Integer = v.into();
-    assert_eq!(T::try_from(int).unwrap(), v);
+    assert_eq!(T::try_from(int), Ok(v));
 
     let _: sfv::Decimal = v.into();
 }
@@ -63,7 +63,7 @@ fuzz_target!(|input: Input| {
         Input::Usize(v) => check_fallible(v),
         Input::F64(v) => {
             if let Ok(d) = sfv::Decimal::try_from(v) {
-                assert_eq!(sfv::Decimal::try_from(f64::from(d)).unwrap(), d);
+                assert_eq!(sfv::Decimal::try_from(f64::from(d)), Ok(d));
             }
         }
     }
