@@ -1,10 +1,11 @@
-// This example demonstrates both dictionary- and visitor-based parsing of the
-// Priority header according to https://httpwg.org/specs/rfc9218.html.
+// This example demonstrates dictionary- and visitor-based parsing, as well as
+// incremental serialization, of the Priority header according to
+// https://httpwg.org/specs/rfc9218.html.
 
 use sfv::{BareItemFromInput, KeyRef, visitor};
 
-const KEY_U: &str = "u";
-const KEY_I: &str = "i";
+const KEY_U: &KeyRef = sfv::key_ref("u");
+const KEY_I: &KeyRef = sfv::key_ref("i");
 
 const DEFAULT_URGENCY: u8 = 3;
 const DEFAULT_INCREMENTAL: bool = false;
@@ -95,12 +96,14 @@ pub fn parse_with_visitor(input: &[u8]) -> Result<Priority, sfv::Error> {
         type Out = Priority;
 
         fn entry(&mut self, key: &'de KeyRef) -> impl visitor::EntryVisitor<'de> {
-            match key.as_str() {
-                KEY_U => Some(Parameter::U(&mut self.0.urgency)),
-                KEY_I => Some(Parameter::I(&mut self.0.incremental)),
+            if key == KEY_U {
+                Some(Parameter::U(&mut self.0.urgency))
+            } else if key == KEY_I {
+                Some(Parameter::I(&mut self.0.incremental))
+            } else {
                 // Per https://httpwg.org/specs/rfc9218.html#parameters unknown
                 // dictionary keys are ignored.
-                _ => None,
+                None
             }
         }
 
@@ -152,6 +155,26 @@ pub fn parse_with_visitor(input: &[u8]) -> Result<Priority, sfv::Error> {
     sfv::Parser::new(input)
         .with_version(sfv::Version::Rfc8941)
         .parse_dictionary_with_visitor(Visitor(Priority::default()))
+}
+
+/// Serializes a `Priority` header value, omitting parameters that have their
+/// default values.
+///
+/// Returns `None` if all parameters have their default values, in which case
+/// the header field itself can be omitted.
+#[must_use]
+pub fn serialize(priority: &Priority) -> Option<String> {
+    let mut ser = sfv::DictionarySerializer::new();
+
+    if priority.urgency != DEFAULT_URGENCY {
+        ser.bare_item(KEY_U, priority.urgency);
+    }
+
+    if priority.incremental != DEFAULT_INCREMENTAL {
+        ser.bare_item(KEY_I, priority.incremental);
+    }
+
+    ser.finish()
 }
 
 #[allow(clippy::too_many_lines)]
@@ -267,6 +290,48 @@ fn main() -> Result<(), sfv::Error> {
         );
 
         assert_eq!(parse_with_visitor(input.as_bytes())?, expected, "{input}");
+
+        let serialized = serialize(&expected);
+        assert_eq!(
+            parse_with_visitor(serialized.as_deref().unwrap_or("").as_bytes())?,
+            expected,
+            "{input}"
+        );
+    }
+
+    let serialize_examples = [
+        (
+            Priority {
+                urgency: 3,
+                incremental: false,
+            },
+            None,
+        ),
+        (
+            Priority {
+                urgency: 5,
+                incremental: false,
+            },
+            Some("u=5"),
+        ),
+        (
+            Priority {
+                urgency: 3,
+                incremental: true,
+            },
+            Some("i"),
+        ),
+        (
+            Priority {
+                urgency: 5,
+                incremental: true,
+            },
+            Some("u=5, i"),
+        ),
+    ];
+
+    for (priority, expected) in serialize_examples {
+        assert_eq!(serialize(&priority).as_deref(), expected, "{priority:?}");
     }
 
     for invalid_input in [
