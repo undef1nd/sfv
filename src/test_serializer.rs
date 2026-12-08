@@ -414,6 +414,37 @@ fn serialize_date_with() {
 }
 
 #[test]
+#[cfg(feature = "parsed-types")]
+fn serialize_into_buffer() {
+    fn check<T: FieldType>(val: &T, expected: Option<&str>) {
+        let mut buf = String::from("prefix: ");
+        let res: Option<&mut String> = val.serialize_into(&mut buf).into();
+        assert_eq!(res.map(|s| s.as_str()), expected);
+        assert_eq!(buf, expected.unwrap_or("prefix: "));
+    }
+
+    let item = Item::with_params(
+        42,
+        Parameters::from_iter([(key_ref("a").to_owned(), true.into())]),
+    );
+    let mut item_buf = String::new();
+    item.serialize_into(&mut item_buf);
+    assert_eq!(item_buf, "42;a");
+    check(&item, Some("prefix: 42;a"));
+
+    check(&List::new(), None);
+    let list: List = vec![
+        item.clone().into(),
+        InnerList::new(vec![Item::new(1)]).into(),
+    ];
+    check(&list, Some("prefix: 42;a, (1)"));
+
+    check(&Dictionary::new(), None);
+    let dict = Dictionary::from_iter([(key_ref("k").to_owned(), item.into())]);
+    check(&dict, Some("prefix: k=42;a"));
+}
+
+#[test]
 fn serialize_display_string() {
     for (input, expected) in [
         ("", r#"%"""#),

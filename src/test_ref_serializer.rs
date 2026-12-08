@@ -4,6 +4,8 @@ use crate::{
     Decimal, DictionarySerializer, ItemSerializer, ListSerializer, integer, key_ref, string_ref,
     token_ref,
 };
+#[cfg(feature = "parsed-types")]
+use crate::{InnerList, Item, ListEntry, Parameters};
 
 #[test]
 fn test_fast_serialize_item() {
@@ -118,4 +120,34 @@ fn test_with_buffer_separator() {
     let mut output = String::from(" ");
     DictionarySerializer::with_buffer(&mut output).bare_item(key_ref("key1"), 1);
     assert_eq!(output, " key1=1");
+}
+
+#[test]
+#[cfg(feature = "parsed-types")]
+fn test_serialize_parsed_components() {
+    let item = Item::with_params(
+        token_ref("tok").to_owned(),
+        Parameters::from_iter([(key_ref("a").to_owned(), true.into())]),
+    );
+    let inner_entry = ListEntry::InnerList(InnerList::with_params(
+        vec![Item::new(1)],
+        Parameters::from_iter([(key_ref("p").to_owned(), 2.into())]),
+    ));
+
+    let mut list_ser = ListSerializer::new();
+    list_ser.item(&item);
+    list_ser.member(&inner_entry);
+    {
+        let mut inner = list_ser.inner_list();
+        inner.item(&item);
+    }
+    assert_eq!(
+        list_ser.finish().as_deref(),
+        Some("tok;a, (1);p=2, (tok;a)"),
+    );
+
+    let mut dict_ser = DictionarySerializer::new();
+    dict_ser.item(key_ref("k1"), &item);
+    dict_ser.member(key_ref("k2"), &inner_entry);
+    assert_eq!(dict_ser.finish().as_deref(), Some("k1=tok;a, k2=(1);p=2"));
 }

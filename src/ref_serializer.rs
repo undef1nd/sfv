@@ -197,20 +197,30 @@ impl<W: BorrowMut<String>> ListSerializer<W> {
         InnerListSerializer::new(buffer)
     }
 
+    /// Serializes the given item as a member of the list.
+    #[cfg(feature = "parsed-types")]
+    pub fn item(&mut self, item: &Item) {
+        self.bare_item(&item.bare_item).parameters(&item.params);
+    }
+
+    /// Serializes the given member of the list.
+    #[cfg(feature = "parsed-types")]
+    pub fn member(&mut self, member: &ListEntry) {
+        match member {
+            ListEntry::Item(value) => self.item(value),
+            ListEntry::InnerList(value) => {
+                let mut ser = self.inner_list();
+                ser.items(&value.items);
+                ser.finish().parameters(&value.params);
+            }
+        }
+    }
+
     /// Serializes the given members of the list.
     #[cfg(feature = "parsed-types")]
     pub fn members<'b>(&mut self, members: impl IntoIterator<Item = &'b ListEntry>) {
         for value in members {
-            match value {
-                ListEntry::Item(value) => {
-                    self.bare_item(&value.bare_item).parameters(&value.params);
-                }
-                ListEntry::InnerList(value) => {
-                    let mut ser = self.inner_list();
-                    ser.items(&value.items);
-                    ser.finish().parameters(&value.params);
-                }
-            }
+            self.member(value);
         }
     }
 
@@ -330,6 +340,27 @@ impl<W: BorrowMut<String>> DictionarySerializer<W> {
         InnerListSerializer::new(buffer)
     }
 
+    /// Serializes the given item as a member of the dictionary with the given
+    /// key.
+    #[cfg(feature = "parsed-types")]
+    pub fn item(&mut self, name: &KeyRef, item: &Item) {
+        self.bare_item(name, &item.bare_item)
+            .parameters(&item.params);
+    }
+
+    /// Serializes the given member of the dictionary with the given key.
+    #[cfg(feature = "parsed-types")]
+    pub fn member(&mut self, name: &KeyRef, member: &ListEntry) {
+        match member {
+            ListEntry::Item(value) => self.item(name, value),
+            ListEntry::InnerList(value) => {
+                let mut ser = self.inner_list(name);
+                ser.items(&value.items);
+                ser.finish().parameters(&value.params);
+            }
+        }
+    }
+
     /// Serializes the given members of the dictionary.
     #[cfg(feature = "parsed-types")]
     pub fn members<'b>(
@@ -337,17 +368,7 @@ impl<W: BorrowMut<String>> DictionarySerializer<W> {
         members: impl IntoIterator<Item = (impl AsRef<KeyRef>, &'b ListEntry)>,
     ) {
         for (name, value) in members {
-            match value {
-                ListEntry::Item(value) => {
-                    self.bare_item(name.as_ref(), &value.bare_item)
-                        .parameters(&value.params);
-                }
-                ListEntry::InnerList(value) => {
-                    let mut ser = self.inner_list(name.as_ref());
-                    ser.items(&value.items);
-                    ser.finish().parameters(&value.params);
-                }
-            }
+            self.member(name.as_ref(), value);
         }
     }
 
@@ -408,11 +429,17 @@ impl<'a> InnerListSerializer<'a> {
         ParameterSerializer { buffer }
     }
 
+    /// Serializes the given item as a member of the inner list.
+    #[cfg(feature = "parsed-types")]
+    pub fn item(&mut self, item: &Item) {
+        self.bare_item(&item.bare_item).parameters(&item.params);
+    }
+
     /// Serializes the given items as members of the inner list.
     #[cfg(feature = "parsed-types")]
     pub fn items<'b>(&mut self, items: impl IntoIterator<Item = &'b Item>) {
         for item in items {
-            self.bare_item(&item.bare_item).parameters(&item.params);
+            self.item(item);
         }
     }
 

@@ -234,11 +234,11 @@ impl<'de> ListVisitor<'de> for Wrapper<&mut List> {
 
 /// A structured-field type, supporting parsing and serialization.
 pub trait FieldType: Sealed {
-    /// The result of serializing the value into a string.
+    /// The result of serializing the value into a buffer `W`.
     ///
-    /// [`Item`] serialization is infallible; [`List`] and [`Dictionary`]
-    /// serialization is not.
-    type SerializeResult: Into<Option<String>>;
+    /// [`Item`] serialization always produces a value (`W`); [`List`] and
+    /// [`Dictionary`] serialization returns `Option<W>` (`None` when empty).
+    type SerializeResult<W>: Into<Option<W>>;
 
     /// Serializes a structured field value into a string.
     ///
@@ -251,11 +251,20 @@ pub trait FieldType: Sealed {
     /// [RFC 8941]: <https://httpwg.org/specs/rfc8941.html>
     /// [RFC 9651]: <https://httpwg.org/specs/rfc9651.html>
     ///
-    /// Use [`crate::ItemSerializer`], [`crate::ListSerializer`], or
+    /// Use [`FieldType::serialize_into`] to reuse an existing buffer, or
+    /// [`crate::ItemSerializer`], [`crate::ListSerializer`], or
     /// [`crate::DictionarySerializer`] to serialize components incrementally without
     /// having to create an [`Item`], [`List`], or [`Dictionary`].
     #[must_use]
-    fn serialize(&self) -> Self::SerializeResult;
+    fn serialize(&self) -> Self::SerializeResult<String>;
+
+    /// Serializes a structured field value by appending it to `buffer`.
+    ///
+    /// Returns `None` without modifying `buffer` when serializing an empty
+    /// [`List`] or [`Dictionary`].
+    ///
+    /// See [`FieldType::serialize`] for details on RFC 9651 conformance.
+    fn serialize_into<'a>(&self, buffer: &'a mut String) -> Self::SerializeResult<&'a mut String>;
 
     /// Parses a structured-field value from the given parser.
     ///
@@ -269,10 +278,16 @@ pub trait FieldType: Sealed {
 impl Sealed for Item {}
 
 impl FieldType for Item {
-    type SerializeResult = String;
+    type SerializeResult<W> = W;
 
     fn serialize(&self) -> String {
         let mut ser = crate::ItemSerializer::new(&self.bare_item);
+        ser.parameters(&self.params);
+        ser.finish()
+    }
+
+    fn serialize_into<'a>(&self, buffer: &'a mut String) -> &'a mut String {
+        let mut ser = crate::ItemSerializer::with_buffer(buffer, &self.bare_item);
         ser.parameters(&self.params);
         ser.finish()
     }
@@ -287,10 +302,16 @@ impl FieldType for Item {
 impl Sealed for List {}
 
 impl FieldType for List {
-    type SerializeResult = Option<String>;
+    type SerializeResult<W> = Option<W>;
 
     fn serialize(&self) -> Option<String> {
         let mut ser = crate::ListSerializer::new();
+        ser.members(self);
+        ser.finish()
+    }
+
+    fn serialize_into<'a>(&self, buffer: &'a mut String) -> Option<&'a mut String> {
+        let mut ser = crate::ListSerializer::with_buffer(buffer);
         ser.members(self);
         ser.finish()
     }
@@ -305,10 +326,16 @@ impl FieldType for List {
 impl Sealed for Dictionary {}
 
 impl FieldType for Dictionary {
-    type SerializeResult = Option<String>;
+    type SerializeResult<W> = Option<W>;
 
     fn serialize(&self) -> Option<String> {
         let mut ser = crate::DictionarySerializer::new();
+        ser.members(self);
+        ser.finish()
+    }
+
+    fn serialize_into<'a>(&self, buffer: &'a mut String) -> Option<&'a mut String> {
+        let mut ser = crate::DictionarySerializer::with_buffer(buffer);
         ser.members(self);
         ser.finish()
     }
