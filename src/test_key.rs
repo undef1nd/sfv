@@ -35,8 +35,14 @@ fn test_conversions() {
     );
 
     assert_eq!(KeyRef::from_bytes(b"a-1").unwrap().as_str(), "a-1");
+    assert_eq!(<&KeyRef>::try_from(b"a-1").unwrap().as_str(), "a-1");
+    assert_eq!(<&KeyRef>::try_from(b""), Err(StringError::Empty.into()));
     assert_eq!(
         KeyRef::from_bytes(b"ab\xff"),
+        Err(StringError::InvalidCharacter(2).into()),
+    );
+    assert_eq!(
+        <&KeyRef>::try_from(b"ab\xff"),
         Err(StringError::InvalidCharacter(2).into()),
     );
 
@@ -44,6 +50,15 @@ fn test_conversions() {
     assert_eq!(
         Key::try_from("aND".to_owned()),
         Err(StringError::InvalidCharacter(1).into()),
+    );
+    assert_eq!(Key::try_from(b"a-1".to_vec()).unwrap().as_str(), "a-1");
+    assert_eq!(
+        Key::try_from(Vec::<u8>::new()),
+        Err(StringError::Empty.into()),
+    );
+    assert_eq!(
+        Key::try_from(b"ab\xff".to_vec()),
+        Err(StringError::InvalidCharacter(2).into()),
     );
 
     assert_eq!(Key::from_string("a-1".to_owned()).unwrap().as_str(), "a-1");

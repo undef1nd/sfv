@@ -271,6 +271,17 @@ macro_rules! impl_string_types {
             }
         }
 
+        impl TryFrom<std::vec::Vec<u8>> for $Owned {
+            type Error = $crate::Error;
+
+            fn try_from(v: std::vec::Vec<u8>) -> Result<$Owned, $crate::Error> {
+                $Ref::validate(&v)?;
+                // TODO: The UTF-8 validation is redundant with the preceding character checks,
+                // but its removal is only possible with unsafe code.
+                Ok($Owned(std::string::String::from_utf8(v).unwrap()))
+            }
+        }
+
         impl $Owned {
             #[doc = concat!("Creates a `", stringify!($Owned), "` from a `std::string::String`.")]
             ///
@@ -335,6 +346,14 @@ macro_rules! impl_string_types {
             type Error = $crate::Error;
 
             fn try_from(v: &'a [u8]) -> Result<&'a $Ref, $crate::Error> {
+                $Ref::from_bytes(v)
+            }
+        }
+
+        impl<'a, const N: usize> TryFrom<&'a [u8; N]> for &'a $Ref {
+            type Error = $crate::Error;
+
+            fn try_from(v: &'a [u8; N]) -> Result<&'a $Ref, $crate::Error> {
                 $Ref::from_bytes(v)
             }
         }

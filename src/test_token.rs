@@ -35,8 +35,27 @@ fn test_conversions() {
     );
 
     assert_eq!(TokenRef::from_bytes(b"abc:de").unwrap().as_str(), "abc:de");
+    assert_eq!(<&TokenRef>::try_from(b"abc:de").unwrap().as_str(), "abc:de");
+    assert_eq!(<&TokenRef>::try_from(b""), Err(StringError::Empty.into()));
     assert_eq!(
         TokenRef::from_bytes(b"abc\xff"),
+        Err(StringError::InvalidCharacter(3).into()),
+    );
+    assert_eq!(
+        <&TokenRef>::try_from(b"abc\xff"),
+        Err(StringError::InvalidCharacter(3).into()),
+    );
+
+    assert_eq!(
+        Token::try_from(b"abc:de".to_vec()).unwrap().as_str(),
+        "abc:de",
+    );
+    assert_eq!(
+        Token::try_from(Vec::<u8>::new()),
+        Err(StringError::Empty.into()),
+    );
+    assert_eq!(
+        Token::try_from(b"abc\xff".to_vec()),
         Err(StringError::InvalidCharacter(3).into()),
     );
 
