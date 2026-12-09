@@ -250,3 +250,29 @@ fn test_from_integer() {
         Err(error::Repr::OutOfRange.into()),
     );
 }
+
+#[test]
+fn test_try_from_isize_usize() {
+    for n in [i32::MIN, i32::MIN / 1000 - 1, i32::MAX / 1000 + 1, i32::MAX] {
+        if let Ok(v) = isize::try_from(n) {
+            assert_eq!(Decimal::try_from(v), Ok(Decimal::from(n)));
+        }
+    }
+    for n in [u32::MAX / 1000 + 1, u32::MAX] {
+        if let Ok(v) = usize::try_from(n) {
+            assert_eq!(Decimal::try_from(v), Ok(Decimal::from(n)));
+        }
+    }
+    assert_eq!(
+        Decimal::try_from(isize::MIN),
+        Decimal::try_from(i128::try_from(isize::MIN).unwrap()),
+    );
+    assert_eq!(
+        Decimal::try_from(isize::MAX),
+        Decimal::try_from(i128::try_from(isize::MAX).unwrap()),
+    );
+    assert_eq!(
+        Decimal::try_from(usize::MAX),
+        Decimal::try_from(u128::try_from(usize::MAX).unwrap()),
+    );
+}
