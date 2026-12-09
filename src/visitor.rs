@@ -76,7 +76,7 @@ pub struct Foo {
     strong: bool,
 }
 
-#[derive(Debug)]
+#[derive(Debug, PartialEq, Eq)]
 pub enum Error {
     ColorMissing,
     ColorWrongType,
@@ -295,18 +295,10 @@ for (input, expected) in [
 ] {
     println!("{input}");
 
-    let expected = expected.map_err(|err| err.to_string());
-
     #[cfg(feature = "parsed-types")]
-    assert_eq!(
-        parse_from_dictionary(input.as_bytes()).map_err(|err| err.to_string()),
-        expected,
-    );
+    assert_eq!(parse_from_dictionary(input.as_bytes()), expected);
 
-    assert_eq!(
-        parse_with_visitor(input.as_bytes()).map_err(|err| err.to_string()),
-        expected,
-    );
+    assert_eq!(parse_with_visitor(input.as_bytes()), expected);
 }
 
 // Syntax errors are also reported, even after semantic errors:
@@ -327,7 +319,7 @@ success:
 use sfv::visitor::{BareItemVisitor, Ignored, ParameterVisitor};
 use sfv::{BareItemFromInput, KeyRef, Parser, TokenRef, Version, token_ref};
 
-#[derive(Debug)]
+#[derive(Debug, PartialEq, Eq)]
 enum BarError {
     Syntax(sfv::Error),
     ExpectedToken,
@@ -358,8 +350,8 @@ fn parse_bar(input: &[u8]) -> Result<&TokenRef, BarError> {
         .ok_or(BarError::ExpectedToken)
 }
 
-assert_eq!(parse_bar(b"abc;foo=1").unwrap(), token_ref("abc"));
-assert!(matches!(parse_bar(b"123"), Err(BarError::ExpectedToken)));
+assert_eq!(parse_bar(b"abc;foo=1"), Ok(token_ref("abc")));
+assert_eq!(parse_bar(b"123"), Err(BarError::ExpectedToken));
 assert!(matches!(parse_bar(b"@1659578233"), Err(BarError::Syntax(_))));
 assert!(matches!(parse_bar(b"abc;0"), Err(BarError::Syntax(_))));
 assert!(matches!(parse_bar(b"123;0"), Err(BarError::Syntax(_))));
