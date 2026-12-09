@@ -132,7 +132,10 @@ impl From<Decimal> for f64 {
     }
 }
 
-/// Prefer using [`Decimal::from_integer_scaled_1000`] for precise conversions.
+/// Rounds to three fractional digits using round-ties-to-even (after widening
+/// to `f64`), returning an error if the value is `NaN` or out of range for
+/// [`Decimal`]. Prefer using [`Decimal::from_integer_scaled_1000`] for precise
+/// conversions.
 impl TryFrom<f32> for Decimal {
     type Error = Error;
 
@@ -141,7 +144,9 @@ impl TryFrom<f32> for Decimal {
     }
 }
 
-/// Prefer using [`Decimal::from_integer_scaled_1000`] for precise conversions.
+/// Rounds to three fractional digits using round-ties-to-even, returning an
+/// error if the value is `NaN` or out of range for [`Decimal`]. Prefer using
+/// [`Decimal::from_integer_scaled_1000`] for precise conversions.
 impl TryFrom<f64> for Decimal {
     type Error = Error;
 

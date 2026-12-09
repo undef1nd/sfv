@@ -245,8 +245,6 @@ pub enum GenericBareItem<S, B, T, D> {
     ///
     /// [`Parser`] will never produce this variant when used with
     /// [`Version::Rfc8941`].
-    ///
-    /// [display string]: <https://httpwg.org/specs/rfc9651.html#displaystring>
     DisplayString(D),
 }
 
@@ -372,9 +370,9 @@ impl<S, B, T, D> GenericBareItem<S, B, T, D> {
     doc = "Used to construct an [`Item`] or [`Parameters`] values."
 )]
 ///
-/// Note: This type deliberately does not implement `From<StdString>` as a
-/// shorthand for [`BareItem::DisplayString`] because it is too easy to confuse
-/// with conversions from [`String`]:
+/// Note: This type deliberately does not implement `From<std::string::String>`
+/// as a shorthand for [`BareItem::DisplayString`] because it is too easy to
+/// confuse with conversions from [`String`]:
 ///
 /// ```compile_fail
 /// # use sfv::BareItem;

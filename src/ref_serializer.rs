@@ -41,7 +41,7 @@ impl ItemSerializer<String> {
 }
 
 impl<'a> ItemSerializer<&'a mut String> {
-    /// Creates a serializer that writes the given bare item into the given string.
+    /// Creates a serializer that appends the given bare item to the given string.
     pub fn with_buffer<'b>(buffer: &'a mut String, bare_item: impl Into<RefBareItem<'b>>) -> Self {
         serializer::serialize_bare_item(bare_item, buffer);
         Self { buffer }
@@ -73,6 +73,14 @@ impl<W: BorrowMut<String>> ItemSerializer<W> {
 }
 
 /// Serializes parameters incrementally.
+///
+/// Note: This serializer does not check for or remove duplicate parameter keys.
+/// Duplicate keys are allowed in serialized input, though per
+/// [RFC 9651 Section 4.2.3.2], parsers overwrite earlier values in place so
+/// that only the last value for a given key takes effect (at the position of
+/// its first occurrence).
+///
+/// [RFC 9651 Section 4.2.3.2]: <https://httpwg.org/specs/rfc9651.html#parse-param>
 #[derive(Debug)]
 pub struct ParameterSerializer<'a> {
     buffer: &'a mut String,
@@ -165,7 +173,7 @@ impl ListSerializer<String> {
 }
 
 impl<'a> ListSerializer<&'a mut String> {
-    /// Creates a serializer that writes into the given string.
+    /// Creates a serializer that appends to the given string.
     pub fn with_buffer(buffer: &'a mut String) -> Self {
         Self {
             buffer,
@@ -243,8 +251,15 @@ impl<W: BorrowMut<String>> ListSerializer<W> {
 /// unconditionally. The consumer of this API is responsible for determining
 /// whether it is valid to serialize these bare items for any specific field.
 ///
+/// This serializer does not check for or remove duplicate member keys.
+/// Duplicate keys are allowed in serialized input, though per
+/// [RFC 9651 Section 4.2.2], parsers overwrite earlier values in place so that
+/// only the last value for a given key takes effect (at the position of its
+/// first occurrence).
+///
 /// [RFC 8941]: <https://httpwg.org/specs/rfc8941.html>
 /// [RFC 9651]: <https://httpwg.org/specs/rfc9651.html>
+/// [RFC 9651 Section 4.2.2]: <https://httpwg.org/specs/rfc9651.html#parse-dictionary>
 ///
 /// ```
 /// use sfv::{DictionarySerializer, Decimal, integer, key_ref, string_ref, token_ref};
@@ -300,7 +315,7 @@ impl DictionarySerializer<String> {
 }
 
 impl<'a> DictionarySerializer<&'a mut String> {
-    /// Creates a serializer that writes into the given string.
+    /// Creates a serializer that appends to the given string.
     pub fn with_buffer(buffer: &'a mut String) -> Self {
         Self {
             buffer,

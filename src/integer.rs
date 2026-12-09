@@ -137,7 +137,7 @@ impl_conversions! {
 ///
 /// This is a convenience free function for [`Integer::constant`].
 ///
-/// This method is intended to be called from `const` contexts in which the
+/// This function is intended to be called from `const` contexts in which the
 /// value is known to be valid. Use [`TryFrom::try_from`] for non-panicking
 /// conversions.
 #[must_use]
